@@ -196,4 +196,8 @@ class Parser:
 
 
 def parse(source: str) -> Node:
-    return Parser(tokenize(source)).parse_program()
+    parser = Parser(tokenize(source))
+    try:
+        return parser.parse_program()
+    except RecursionError:       # each nested '(' adds ten calls
+        raise parser.error("a less deeply nested expression") from None

@@ -43,6 +43,9 @@ def main(argv: list[str]) -> int:
     except MiniLangError as e:
         print(e)
         return 1
+    except RecursionError:       # the tree is too deep to print or evaluate
+        print("RUNTIME ERROR: program is too deeply nested")
+        return 1
     except NotImplementedError as e:
         print(f"NOT IMPLEMENTED: {e}")
         return 3

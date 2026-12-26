@@ -1,0 +1,107 @@
+(* MiniLang grammar, MCS2301 group 25440078_25440679
+   Variant: d1 = 8, d2 = 9
+     - '^' is right-associative (d1 even)
+     - Construct A (d1 = 8): 'xor', between 'or' and 'and', left-associative
+     - Construct B (d2 = 9): '<=' and '!=', same level as '<' and '==',
+       non-associative
+
+   Notation: ISO EBNF. '=' defines, '|' separates alternatives, ',' is
+   concatenation, '[ ]' is optional, '{ }' is zero or more repetitions,
+   terminals are quoted, and comments are enclosed in round brackets with
+   asterisks.
+
+   Precedence, from lowest to highest, is encoded by the chain of
+   nonterminals below: one nonterminal per level, and each level's operands
+   come from the next level up.
+     Expr      let / let fun / if (only at the start of an expression)
+     OrExpr    or                    left-associative
+     XorExpr   xor                   left-associative
+     AndExpr   and                   left-associative
+     NotExpr   not                   prefix
+     CmpExpr   <  ==  <=  !=         non-associative
+     AddExpr   +  -                  left-associative
+     MulExpr   *  /                  left-associative
+     PowExpr   ^                     right-associative
+     Primary   literals, variables, calls, parentheses
+
+   Associativity is encoded by the shape of each rule:
+     left-associative   X = X , op , Y | Y ;    (left recursion)
+     right-associative  X = Y , op , X | Y ;    (right recursion)
+     non-associative    X = Y , op , Y | Y ;    (no recursion on either side)
+*)
+
+Program  = Expr ;
+
+(* ---- expression forms that extend as far to the right as possible ---- *)
+
+Expr     = LetExpr
+         | FunExpr
+         | IfExpr
+         | OrExpr ;
+
+LetExpr  = 'let' , Ident , '=' , Expr , 'in' , Expr ;
+
+FunExpr  = 'let' , 'fun' , Ident , '(' , Ident , ')' , '=' , Expr ,
+           'in' , Expr ;
+
+IfExpr   = 'if' , Expr , 'then' , Expr , 'else' , Expr ;
+
+(* ---- binary and unary operators, lowest precedence first ---- *)
+
+OrExpr   = OrExpr , 'or' , XorExpr
+         | XorExpr ;
+
+XorExpr  = XorExpr , 'xor' , AndExpr                (* Construct A *)
+         | AndExpr ;
+
+AndExpr  = AndExpr , 'and' , NotExpr
+         | NotExpr ;
+
+NotExpr  = 'not' , NotExpr
+         | CmpExpr ;
+
+CmpExpr  = AddExpr , CmpOp , AddExpr                (* non-associative *)
+         | AddExpr ;
+
+CmpOp    = '<' | '==' | '<=' | '!=' ;               (* '<=' '!=' : Construct B *)
+
+AddExpr  = AddExpr , AddOp , MulExpr
+         | MulExpr ;
+
+AddOp    = '+' | '-' ;
+
+MulExpr  = MulExpr , MulOp , PowExpr
+         | PowExpr ;
+
+MulOp    = '*' | '/' ;
+
+PowExpr  = Primary , '^' , PowExpr                  (* right-associative *)
+         | Primary ;
+
+Primary  = Integer
+         | 'true'
+         | 'false'
+         | Ident , '(' , Expr , ')'                 (* function application *)
+         | Ident
+         | '(' , Expr , ')' ;
+
+(* ---- lexical rules ---- *)
+
+Integer  = Digit , { Digit } ;
+
+Ident    = Letter , { Letter | Digit | '_' } ;      (* but not a Keyword *)
+
+Keyword  = 'let' | 'in' | 'fun' | 'if' | 'then' | 'else' | 'true' | 'false'
+         | 'and' | 'or' | 'not' | 'xor' ;
+
+Letter   = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K'
+         | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V'
+         | 'W' | 'X' | 'Y' | 'Z'
+         | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k'
+         | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v'
+         | 'w' | 'x' | 'y' | 'z' ;
+
+Digit    = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' ;
+
+(* Whitespace separates tokens and is otherwise ignored. A comment starts
+   with '#' and runs to the end of the line. *)

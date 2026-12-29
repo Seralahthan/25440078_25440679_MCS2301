@@ -1,8 +1,9 @@
+# expect ast: (let x 3 (fun add y (+ x y) (fun wrapper x (call add 10) (call wrapper 100))))
 # expect check: OK
-# expect static: 12
-# expect dynamic: 32
+# expect static: 13
+# expect dynamic: 110
 
-let x = 2 in
+let x = 3 in
 let fun add(y) = x + y in
-let x = 22 in
-add(10)
+let fun wrapper(x) = add(10) in
+wrapper(100)

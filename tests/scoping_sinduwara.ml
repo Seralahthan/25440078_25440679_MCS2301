@@ -1,8 +1,8 @@
 # expect check: OK
-# expect static: 15
-# expect dynamic: 25
+# expect static: 13
+# expect dynamic: 110
 
-let x = 10 in
-let fun f(y) = x + y in
-let x = 20 in
-f(5)
+let x = 3 in
+let fun add(y) = x + y in
+let fun wrapper(x) = add(10) in
+wrapper(100)

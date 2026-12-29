@@ -1,0 +1,314 @@
+=== tests/p1_chained_comparison.ml
+# Comparisons are non-associative, so a second comparison operator
+# after "1 <= 2" is a parse error (at the '!=' on line 4, column 8)
+# expect ast: PARSE ERROR at 4:8
+1 <= 2 != 3
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/p1_chained_comparison.ml
+PARSE ERROR at 4:8: expected end of comparison; comparisons are non-associative
+[PASS] expected: PARSE ERROR at 4:8
+
+=== tests/p2_unclosed_call.ml
+# The argument of the call f(2 is never closed: ')' is expected at the
+# end of the input (line 5, column 1)
+# expect ast: PARSE ERROR at 5:1
+let fun f(x) = x + 1 in f(2
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/p2_unclosed_call.ml
+PARSE ERROR at 5:1: expected )
+[PASS] expected: PARSE ERROR at 5:1
+
+=== tests/p3_deep_nesting.ml
+# 200 nested parentheses exceed the parser's depth limit. This must be a
+# one-line parse error, not a Python traceback. The column is left out
+# because it depends on Python's recursion limit.
+# expect ast: PARSE ERROR at 5:
+((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/p3_deep_nesting.ml
+PARSE ERROR at 5:100: expected a less deeply nested expression
+[PASS] expected: PARSE ERROR at 5:
+
+=== tests/public/01_arithmetic.ml
+# Precedence of + - * / and a single ^
+# expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+# expect check: OK
+# expect static: 17
+# expect dynamic: 17
+1 + 2 * 3 ^ 2 - 8 / 4
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/public/01_arithmetic.ml
+(- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+[PASS] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/public/01_arithmetic.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/public/01_arithmetic.ml --scope=static
+17
+[PASS] expected: 17
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/public/01_arithmetic.ml --scope=dynamic
+17
+[PASS] expected: 17
+
+=== tests/public/02_let_if.ml
+# let, if, comparison and boolean operators
+# expect ast: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+# expect check: OK
+# expect static: 10
+# expect dynamic: 10
+let x = 5 in
+if x < 10 and not (x == 3) then x * 2 else 0
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/public/02_let_if.ml
+(let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+[PASS] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/public/02_let_if.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/public/02_let_if.ml --scope=static
+10
+[PASS] expected: 10
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/public/02_let_if.ml --scope=dynamic
+10
+[PASS] expected: 10
+
+=== tests/public/03_scoping.ml
+# Static vs dynamic scoping (the example in the assignment brief)
+# expect ast: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+# expect check: OK
+# expect static: 7
+# expect dynamic: 0
+let rate = 3 in
+let fun scale(n) = n * rate in
+let rate = 10 in
+if scale(2) < 10 and not (rate == 0)
+then scale(2) + 1
+else 0
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/public/03_scoping.ml
+(let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+[PASS] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/public/03_scoping.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/public/03_scoping.ml --scope=static
+7
+[PASS] expected: 7
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/public/03_scoping.ml --scope=dynamic
+0
+[PASS] expected: 0
+
+=== tests/public/04_type_error.ml
+# Branches of an if have different types
+# expect ast: (if (< 1 2) 3 false)
+# expect check: TYPE ERROR
+if 1 < 2 then 3 else false
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/public/04_type_error.ml
+(if (< 1 2) 3 false)
+[PASS] expected: (if (< 1 2) 3 false)
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/public/04_type_error.ml
+TYPE ERROR: if branches have types int and bool
+[PASS] expected: TYPE ERROR
+
+=== tests/public/05_parse_error.ml
+# Missing 'in' after the let binding
+# expect ast: PARSE ERROR at 3:11
+let x = 3 x + 1
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/public/05_parse_error.ml
+PARSE ERROR at 3:11: expected in
+[PASS] expected: PARSE ERROR at 3:11
+
+=== tests/s1_pow_sentence.ml
+# Test sentence 1: right-associative ^ (d1 = 8), left-associative -
+# 2 ^ 3 ^ 2 = 2 ^ 9 = 512, then 512 - 4 - 8 = 500
+# expect ast: (- (- (^ 2 (^ 3 2)) 4) (* 1 8))
+# expect check: OK
+# expect static: 500
+# expect dynamic: 500
+2 ^ 3 ^ 2 - 4 - 1 * 8
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/s1_pow_sentence.ml
+(- (- (^ 2 (^ 3 2)) 4) (* 1 8))
+[PASS] expected: (- (- (^ 2 (^ 3 2)) 4) (* 1 8))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/s1_pow_sentence.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/s1_pow_sentence.ml --scope=static
+500
+[PASS] expected: 500
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/s1_pow_sentence.ml --scope=dynamic
+500
+[PASS] expected: 500
+
+=== tests/s2_xor_sentence.ml
+# Test sentence 2 (Construct A): xor binds tighter than or, looser than and
+# true or (false xor (true and false)) = true
+# expect ast: (or true (xor false (and true false)))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+true or false xor true and false
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/s2_xor_sentence.ml
+(or true (xor false (and true false)))
+[PASS] expected: (or true (xor false (and true false)))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/s2_xor_sentence.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/s2_xor_sentence.ml --scope=static
+true
+[PASS] expected: true
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/s2_xor_sentence.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests/s3_cmp_sentence.ml
+# Test sentence 3 (Construct B): <= and != at the comparison level
+# (1 + 2 <= 3) and (4 != 5) = true and true = true
+# expect ast: (and (<= (+ 1 2) 3) (!= 4 5))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+1 + 2 <= 3 and 4 != 5
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/s3_cmp_sentence.ml
+(and (<= (+ 1 2) 3) (!= 4 5))
+[PASS] expected: (and (<= (+ 1 2) 3) (!= 4 5))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/s3_cmp_sentence.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/s3_cmp_sentence.ml --scope=static
+true
+[PASS] expected: true
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/s3_cmp_sentence.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests/scoping_sinduwara.ml
+# expect ast: (let x 10 (fun f y (+ x y) (let x 20 (call f 5))))
+# expect check: OK
+# expect static: 15
+# expect dynamic: 25
+
+let x = 10 in
+let fun f(y) = x + y in
+let x = 20 in
+f(5)
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/scoping_sinduwara.ml
+(let x 10 (fun f y (+ x y) (let x 20 (call f 5))))
+[PASS] expected: (let x 10 (fun f y (+ x y) (let x 20 (call f 5))))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/scoping_sinduwara.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/scoping_sinduwara.ml --scope=static
+15
+[PASS] expected: 15
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/scoping_sinduwara.ml --scope=dynamic
+25
+[PASS] expected: 25
+
+=== tests/sinduwara_division_zero.ml
+# expect ast: (/ 10 (- 5 5))
+# expect check: OK
+# expect static: RUNTIME ERROR: division by zero
+# expect dynamic: RUNTIME ERROR: division by zero
+
+10 / (5 - 5)
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/sinduwara_division_zero.ml
+(/ 10 (- 5 5))
+[PASS] expected: (/ 10 (- 5 5))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/sinduwara_division_zero.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/sinduwara_division_zero.ml --scope=static
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/sinduwara_division_zero.ml --scope=dynamic
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+=== tests/sinduwara_scoping_nested.ml
+# expect ast: (let x 3 (fun add y (+ x y) (fun wrapper x (call add 10) (call wrapper 100))))
+# expect check: OK
+# expect static: 13
+# expect dynamic: 110
+
+let x = 3 in
+let fun add(y) = x + y in
+let fun wrapper(x) = add(10) in
+wrapper(100)
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/sinduwara_scoping_nested.ml
+(let x 3 (fun add y (+ x y) (fun wrapper x (call add 10) (call wrapper 100))))
+[PASS] expected: (let x 3 (fun add y (+ x y) (fun wrapper x (call add 10) (call wrapper 100))))
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/sinduwara_scoping_nested.ml
+OK
+[PASS] expected: OK
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/sinduwara_scoping_nested.ml --scope=static
+13
+[PASS] expected: 13
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py run tests/sinduwara_scoping_nested.ml --scope=dynamic
+110
+[PASS] expected: 110
+
+=== tests/sinduwara_type_error_comparison.ml
+# expect ast: (!= 1 true)
+# expect check: TYPE ERROR: operator != requires matching operand types
+
+1 != true
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/sinduwara_type_error_comparison.ml
+(!= 1 true)
+[PASS] expected: (!= 1 true)
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/sinduwara_type_error_comparison.ml
+TYPE ERROR: operator != requires matching operand types
+[PASS] expected: TYPE ERROR: operator != requires matching operand types
+
+=== tests/sinduwara_type_error_if.ml
+# expect ast: (if true 10 false)
+# expect check: TYPE ERROR: if branches have types int and bool
+
+if true then 10 else false
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py ast tests/sinduwara_type_error_if.ml
+(if true 10 false)
+[PASS] expected: (if true 10 false)
+
+$ /opt/homebrew/opt/python@3.15/bin/python3.15 minilang.py check tests/sinduwara_type_error_if.ml
+TYPE ERROR: if branches have types int and bool
+[PASS] expected: TYPE ERROR: if branches have types int and bool
+
+46/46 passed

@@ -2,7 +2,7 @@
 
 | Member | Index number |
 |---|---|
-| V Seralathan | 25440078 |
+| V. Seralahthan | 25440078 |
 | J.A.P.S Gunawardana | 25440679 |
 
 **Variant:** d1 = 8, d2 = 9. `^` is right-associative; Construct A is `xor`, Construct B is `<=` and `!=`.

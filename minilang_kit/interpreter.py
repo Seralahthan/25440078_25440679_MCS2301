@@ -27,7 +27,7 @@ def integer_division(a: int, b: int) -> int:
     return -quotient if (a < 0) != (b < 0) else quotient
 
 
-def evaluate(node: Node, env: dict, scope: str):
+def evaluate(node: Node, env: dict, scope: str) -> int | bool:
 
     if scope not in ("static", "dynamic"):
         raise RuntimeErrorML(f"unknown scope {scope}")
@@ -225,7 +225,7 @@ def evaluate(node: Node, env: dict, scope: str):
     )
 
 
-def format_value(value) -> str:
+def format_value(value: int | bool) -> str:
     """Format MiniLang output."""
     if isinstance(value, bool):
         return "true" if value else "false"

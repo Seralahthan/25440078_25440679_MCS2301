@@ -1,4 +1,4 @@
-(* MiniLang grammar, MCS2301 group 25440078_25440679
+(* MiniLang grammar
    Variant: d1 = 8, d2 = 9
      - '^' is right-associative (d1 even)
      - Construct A (d1 = 8): 'xor', between 'or' and 'and', left-associative

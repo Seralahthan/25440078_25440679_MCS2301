@@ -7,7 +7,7 @@
 
 **Variant:** d1 = 8, d2 = 9. `^` is right-associative; Construct A is `xor`, Construct B is `<=` and `!=`.
 
-**Video:** _to be added_
+**Video:** https://youtu.be/aXsH8qOVPTI
 
 Python 3.10 or later, standard library only.
 
